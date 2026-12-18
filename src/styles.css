@@ -1,40 +1,43 @@
 :root {
   font-family: Inter, "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
-  color: #1e2429;
-  background: #f3f5f7;
+  color: #17202a;
+  background: #eef3f6;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --bg: #f3f5f7;
+  --bg: #eef3f6;
   --surface: #ffffff;
-  --surface-subtle: #f7f8f9;
-  --text: #1e2429;
-  --muted: #707981;
-  --line: #e0e4e7;
-  --strong: #20262b;
+  --surface-subtle: #f5f8fa;
+  --text: #17202a;
+  --muted: #637080;
+  --line: #d8e0e7;
+  --strong: #163447;
   --strong-text: #ffffff;
-  --danger: #c94848;
-  --red: #df6f73;
-  --red-soft: #f9e7e8;
-  --orange: #e6934e;
-  --orange-soft: #fbe9da;
-  --yellow: #dab949;
-  --yellow-soft: #faf2cf;
-  --green: #5eae72;
-  --green-soft: #e0f1e4;
-  --blue: #5c91cc;
-  --blue-soft: #dfeaf6;
-  --indigo: #7379cc;
-  --indigo-soft: #e4e5f7;
-  --purple: #a26fbe;
-  --purple-soft: #efe3f5;
+  --danger: #c2414b;
+  --red: #d6616f;
+  --red-soft: #fbe8eb;
+  --orange: #db8743;
+  --orange-soft: #fff0df;
+  --yellow: #c9a43a;
+  --yellow-soft: #fff7d9;
+  --green: #4d9f6b;
+  --green-soft: #e3f4e8;
+  --blue: #4d86c7;
+  --blue-soft: #e4effb;
+  --indigo: #6b71c7;
+  --indigo-soft: #e9eafa;
+  --purple: #9462b2;
+  --purple-soft: #f2e8f8;
+  --accent: #167f8f;
+  --accent-soft: #e1f3f4;
+  --focus: #168aad;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--bg); }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(circle at 100% -10%, #dceef0 0, transparent 38%), var(--bg); }
 button, input, select { font: inherit; letter-spacing: 0; }
 button { color: inherit; }
 button, [draggable="true"] { cursor: pointer; }
-button:focus-visible, input:focus-visible, select:focus-visible, [role="button"]:focus-visible { outline: 2px solid #3479b9; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, select:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .app-shell { min-height: 100vh; padding-bottom: 96px; color: var(--text); }
@@ -740,4 +743,66 @@ input:focus, select:focus { border-color: #81909b; background: var(--surface); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+/* Visual polish layer. The interactions remain unchanged while surfaces, controls,
+   and state changes receive a consistent WorkGrid rhythm. */
+.app-shell { isolation: isolate; }
+.topbar { position: relative; z-index: 20; background: color-mix(in srgb, var(--surface) 92%, #e1f3f4); box-shadow: 0 1px 0 rgba(17, 55, 72, .04), 0 8px 24px rgba(24, 65, 83, .05); }
+.topbar::after { content: ''; position: absolute; right: 20px; bottom: -1px; left: 20px; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 30%, transparent), transparent); pointer-events: none; }
+.brand { letter-spacing: -.01em; }
+.brand-mark { color: #e9ffff; background: linear-gradient(145deg, #123d52, #167f8f); box-shadow: 0 5px 14px rgba(22, 127, 143, .22); transition: transform 180ms ease, box-shadow 180ms ease; }
+.brand:hover .brand-mark { transform: translateY(-1px) rotate(-3deg); box-shadow: 0 8px 20px rgba(22, 127, 143, .28); }
+.view-switcher { background: color-mix(in srgb, var(--surface-subtle) 90%, #dff3f3); border: 1px solid color-mix(in srgb, var(--line) 80%, transparent); }
+.view-switcher button { transition: color 160ms ease, background 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
+.view-switcher button:hover { transform: translateY(-1px); }
+.view-switcher button.is-active { color: #0b6474; background: var(--surface); box-shadow: 0 3px 10px rgba(19, 77, 91, .14); }
+.icon-button, .today-button, .install-button, .primary-icon-button, .danger-button,
+.primary-button, .secondary-button, .danger-primary-button, .plan-quick-arrange,
+.calendar-zoom button, .time-mode button, .status-switcher button { transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
+.icon-button:hover, .today-button:hover, .install-button:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(28, 65, 81, .08); }
+.icon-button:active, .today-button:active, .install-button:active,
+.primary-button:active, .secondary-button:active, .danger-primary-button:active,
+.plan-quick-arrange:active, .calendar-zoom button:active { transform: translateY(1px) scale(.98); }
+.today-button { border-color: color-mix(in srgb, var(--accent) 26%, var(--line)); }
+.today-button:hover { color: #0b6474; border-color: color-mix(in srgb, var(--accent) 48%, var(--line)); background: var(--accent-soft); }
+.install-button:hover { color: #0b6474; border-color: color-mix(in srgb, var(--accent) 36%, var(--line)); background: var(--accent-soft); }
+.primary-icon-button, .primary-button { background: linear-gradient(135deg, #163447, #167f8f); box-shadow: 0 5px 12px rgba(22, 74, 88, .18); }
+.primary-icon-button:hover, .primary-button:hover { box-shadow: 0 8px 18px rgba(22, 74, 88, .25); filter: saturate(1.08); transform: translateY(-1px); }
+.secondary-button:hover { color: #0b6474; border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); background: var(--accent-soft); box-shadow: 0 4px 10px rgba(22, 127, 143, .10); transform: translateY(-1px); }
+.danger-primary-button { background: linear-gradient(135deg, #c2414b, #db5d63); box-shadow: 0 5px 12px rgba(194, 65, 75, .18); }
+.danger-primary-button:hover, .danger-button:hover { box-shadow: 0 6px 14px rgba(194, 65, 75, .18); transform: translateY(-1px); }
+.danger-button:hover { background: #fff0f1; border-color: #e4a1a6; }
+/* Keep the sidebar free of a stacking context so plan dialogs can layer above the calendar. */
+.calendar-panel { animation: surface-fade 360ms cubic-bezier(.22, 1, .36, 1) 40ms both; }
+.calendar-heading h2 { letter-spacing: -.025em; color: #17384a; }
+.calendar-heading span { color: color-mix(in srgb, var(--muted) 88%, var(--accent)); }
+.calendar-surface { border-color: color-mix(in srgb, var(--line) 88%, var(--accent)); box-shadow: 0 8px 26px rgba(28, 65, 81, .06); }
+.calendar-zoom button:hover:not(:disabled) { color: #0b6474; border-color: color-mix(in srgb, var(--accent) 52%, var(--line)); background: var(--accent-soft); box-shadow: 0 4px 10px rgba(22, 127, 143, .10); transform: translateY(-1px); }
+.task-card, .plan-card, .lesson-shortcut { transition: transform 180ms cubic-bezier(.22, 1, .36, 1), box-shadow 180ms ease, opacity 120ms ease, border-color 180ms ease; }
+.task-card:hover, .plan-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(24, 65, 83, .11); }
+.lesson-shortcut:hover { border-color: color-mix(in srgb, var(--task-color) 46%, var(--line)); box-shadow: 0 5px 14px color-mix(in srgb, var(--task-color) 15%, transparent); transform: translateX(2px); }
+.plan-card { box-shadow: 0 2px 8px rgba(24, 65, 83, .035); }
+.plan-progress span { background: linear-gradient(90deg, var(--accent), #43a9a6); }
+.plan-split-button:hover, .plan-link:hover { color: #0b6474; border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); transform: translateY(-1px); }
+.modal-backdrop { background: rgba(11, 32, 43, .46); backdrop-filter: blur(3px); animation: backdrop-in 180ms ease-out both; }
+.edit-dialog, .data-dialog { border-color: color-mix(in srgb, var(--line) 85%, var(--accent)); box-shadow: 0 26px 70px rgba(11, 45, 59, .24); animation: dialog-in 260ms cubic-bezier(.22, 1, .36, 1) both; }
+.recurrence-panel { border-color: color-mix(in srgb, var(--line) 85%, var(--accent)); box-shadow: 0 12px 30px rgba(11, 45, 59, .18); animation: panel-in 220ms cubic-bezier(.22, 1, .36, 1) both; }
+.weekday-picker button.is-active, .scope-picker button.is-active, .status-switcher button.is-active { border-color: var(--accent); background: linear-gradient(135deg, #163447, #167f8f); box-shadow: 0 4px 10px rgba(22, 127, 143, .18); }
+.status-switcher button:not(.is-active):hover { color: #0b6474; background: var(--accent-soft); }
+.color-swatch { transition: transform 160ms ease, box-shadow 160ms ease; }
+.color-swatch:hover { transform: scale(1.12); }
+.toast { background: linear-gradient(135deg, #163447, #1b596a); box-shadow: 0 12px 28px rgba(11, 45, 59, .24); animation: toast-in 240ms cubic-bezier(.22, 1, .36, 1) both; }
+.toast button:hover { color: #bdf5f2; border-color: #bdf5f2; }
+@keyframes surface-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes panel-in { from { opacity: 0; transform: translateX(-50%) translateY(-8px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+@keyframes toast-in { from { opacity: 0; transform: translateX(-50%) translateY(8px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark, .icon-button, .today-button, .install-button, .primary-icon-button, .danger-button,
+  .primary-button, .secondary-button, .danger-primary-button, .plan-quick-arrange,
+  .calendar-zoom button, .time-mode button, .status-switcher button, .calendar-panel,
+  .task-card, .plan-card, .lesson-shortcut, .color-swatch, .modal-backdrop, .edit-dialog,
+  .data-dialog, .recurrence-panel, .toast { animation: none; transform: none; }
 }

@@ -38,6 +38,10 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+      - name: Check architecture and lint rules
+        run: npm run typecheck && npm run lint
       - name: Run logic regression tests
         run: npm test
       - name: Build production site

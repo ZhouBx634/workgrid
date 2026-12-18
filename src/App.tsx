@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from '@dnd-kit/core'
 import { ArrowUpDown, Bell, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Circle, Clock3, GripVertical, Pause, Pencil, Play, Plus, RotateCcw, Search, Trash2, X } from 'lucide-react'
 import { addMinutes, format, isBefore, isSameDay, startOfDay } from 'date-fns'
@@ -7,9 +7,7 @@ import { monthDays, monthLabel, moveAnchor, normalizeDropDate, taskIsVisible, ta
 import DataManagement from './components/DataManagement'
 import CloudSync from './components/CloudSync'
 import InstallApp from './components/InstallApp'
-import CourseImport from './components/CourseImport'
 import CalendarZoom from './components/CalendarZoom'
-import LongTermPlans, { DeadlineStrip } from './components/LongTermPlans'
 import PendingPlanTasks from './components/PendingPlanTasks'
 import TimeFields from './components/TimeFields'
 import BatchToolbar from './components/BatchToolbar'
@@ -25,43 +23,12 @@ import { dropDateFromPosition, durationFromTimes, endFromDuration, parseDuration
 import { recurrenceDates, recurrenceLabel } from './recurrence'
 import { clearImportRecovery, loadImportRecovery, loadTasks, makeId, saveImportRecovery, saveTasks } from './storage'
 import type { RecurrenceFrequency, RecurrenceRule, Task, TaskColor, TaskDraft, TaskStatus, ViewMode } from './types'
+import { COLORS, EMPTY_DRAFT, REMINDER_OPTIONS, SLOT_MINUTES, STATUS_LABELS, VIEW_LABELS, durationLabel, fromDateTimeLocal, parseTags, toDateTimeLocal } from './app/config'
+import { createTask as createTaskMutation, moveTaskToDate, scheduleTask as scheduleTaskMutation, setTaskStatus, unscheduleTask as unscheduleTaskMutation } from './domain/taskCommands'
 
-const COLORS: Array<{ value: TaskColor; label: string }> = [
-  { value: 'red', label: '红色' }, { value: 'orange', label: '橙色' }, { value: 'yellow', label: '黄色' },
-  { value: 'green', label: '绿色' }, { value: 'blue', label: '蓝色' }, { value: 'indigo', label: '靛色' }, { value: 'purple', label: '紫色' },
-]
-const VIEW_LABELS: Record<ViewMode, string> = { today: '今日', month: '月', week: '周', day: '日' }
-const STATUS_LABELS: Record<TaskStatus, string> = { todo: '待办', 'in-progress': '进行中', completed: '已完成' }
-const REMINDER_OPTIONS: Array<{ value: number | null; label: string }> = [
-  { value: null, label: '不提醒' }, { value: 0, label: '开始时' }, { value: 5, label: '提前 5 分钟' },
-  { value: 10, label: '提前 10 分钟' }, { value: 15, label: '提前 15 分钟' }, { value: 30, label: '提前 30 分钟' },
-  { value: 60, label: '提前 1 小时' }, { value: 1440, label: '提前 1 天' },
-]
-const EMPTY_DRAFT: TaskDraft = { title: '', color: 'blue', duration: 60, tags: [] }
-const SLOT_MINUTES = 15
-
-function durationLabel(minutes: number) {
-  if (minutes < 60) return `${minutes} 分钟`
-  if (minutes % 60 === 0) return `${minutes / 60} 小时`
-  return `${Math.floor(minutes / 60)} 小时 ${minutes % 60} 分钟`
-}
-
-function parseTags(value: string) {
-  return [...new Set(value.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean))].slice(0, 8).map((tag) => tag.slice(0, 24))
-}
-
-function toDateTimeLocal(value: string | null) {
-  if (!value) return ''
-  const date = new Date(value)
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
-}
-
-function fromDateTimeLocal(value: string) {
-  if (!value) return null
-  const date = new Date(value)
-  date.setSeconds(0, 0)
-  return date.toISOString()
-}
+const CourseImport = lazy(() => import('./components/CourseImport'))
+const LongTermPlans = lazy(() => import('./components/LongTermPlans'))
+const DeadlineStrip = lazy(() => import('./components/LongTermPlans').then((module) => ({ default: module.DeadlineStrip })))
 
 function DroppableBacklog({ children }: { children: React.ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: 'backlog', data: { type: 'backlog' } })
@@ -429,9 +396,9 @@ function App() {
   function selectView(next: ViewMode) { setView(next); if (next === 'today') setAnchor(new Date()) }
   function updateStatus(taskId: string, status: TaskStatus) {
     commitTaskChange('状态修改', status === 'completed' ? '任务已完成' : status === 'in-progress' ? '任务已开始' : '任务已重新打开', (current) => current.map((task) => {
-      if (status === 'in-progress' && task.id !== taskId && task.status === 'in-progress') return { ...task, status: 'todo', completedAt: null }
+      if (status === 'in-progress' && task.id !== taskId && task.status === 'in-progress') return setTaskStatus(task, 'todo')
       if (task.id !== taskId) return task
-      return { ...task, status, completedAt: status === 'completed' ? new Date().toISOString() : null }
+      return setTaskStatus(task, status)
     }))
   }
   function createTask(event: React.FormEvent) {
@@ -440,7 +407,7 @@ function App() {
     if (duration === null) { notify('请填写有效时间：结束须晚于开始，时长为 1 至 720 分钟'); return }
     try {
       commitTaskChange('创建工作', draftStart ? '已创建并安排到日历' : '已创建工作方块', (current) => {
-        const next = [{ id: makeId(), title, color: draft.color, duration, start: fromDateTimeLocal(draftStart), createdAt: new Date().toISOString(), status: 'todo' as const, completedAt: null, reminderMinutes: null, remindedAt: null, endReminder: false, endRemindedAt: null, tags: parseTags(draftTags), deletedAt: null }, ...current]
+        const next = [createTaskMutation({ id: makeId(), title, color: draft.color, duration, start: fromDateTimeLocal(draftStart), tags: parseTags(draftTags) }), ...current]
         saveTasks(next)
         return next
       })
@@ -457,11 +424,11 @@ function App() {
       if (task.id === taskId || !task.start) return false
       const start = new Date(task.start); return start < movingEnd && addMinutes(start, task.duration) > normalized
     })
-    commitTaskChange('排期', overlapping ? '已安排，与其他工作时间重叠' : '已安排到日历', (current) => current.map((task) => task.id === taskId ? { ...task, start: normalized.toISOString(), remindedAt: null, endRemindedAt: null, status: reopenCompleted ? 'todo' : task.status, completedAt: reopenCompleted ? null : task.completedAt } : task))
+    commitTaskChange('排期', overlapping ? '已安排，与其他工作时间重叠' : '已安排到日历', (current) => current.map((task) => task.id === taskId ? scheduleTaskMutation(task, normalized, reopenCompleted) : task))
     setSelectedTaskId(null)
   }
   function unscheduleTask(taskId: string) {
-    commitTaskChange('移回待安排', '已移回待安排', (current) => current.map((task) => task.id === taskId ? { ...task, start: null, remindedAt: null, endRemindedAt: null, status: task.status === 'in-progress' ? 'todo' : task.status } : task))
+    commitTaskChange('移回待安排', '已移回待安排', (current) => current.map((task) => task.id === taskId ? unscheduleTaskMutation(task) : task))
     setSelectedTaskId(null)
   }
   function handleDragStart(event: DragStartEvent) {
@@ -611,19 +578,11 @@ function App() {
     notify(`已撤销 ${result.reverted} 节课程${result.skipped ? `，保留 ${result.skipped} 节导入后修改的课程` : ''}，其他日程保留`)
   }
   function moveToToday(taskId: string) {
-    commitTaskChange('移到今天', '已移到今天', (current) => current.map((task) => {
-      if (task.id !== taskId || !task.start) return task
-      const old = new Date(task.start); const next = new Date(); next.setHours(old.getHours(), old.getMinutes(), 0, 0)
-      return { ...task, start: next.toISOString(), status: 'todo', completedAt: null, remindedAt: null, endRemindedAt: null }
-    }))
+    commitTaskChange('移到今天', '已移到今天', (current) => current.map((task) => task.id === taskId ? moveTaskToDate(task, new Date()) : task))
   }
   function moveAllOverdue() {
     const ids = new Set(overdueTasks.map((task) => task.id))
-    commitTaskChange('批量移到今天', `已将 ${ids.size} 项工作移到今天`, (current) => current.map((task) => {
-      if (!ids.has(task.id) || !task.start) return task
-      const old = new Date(task.start); const next = new Date(); next.setHours(old.getHours(), old.getMinutes(), 0, 0)
-      return { ...task, start: next.toISOString(), status: 'todo', completedAt: null, remindedAt: null, endRemindedAt: null }
-    }))
+    commitTaskChange('批量移到今天', `已将 ${ids.size} 项工作移到今天`, (current) => current.map((task) => ids.has(task.id) ? moveTaskToDate(task, new Date()) : task))
   }
   function startResize(event: React.PointerEvent, task: Task) {
     if (event.pointerType === 'touch' || event.button !== 0) return
@@ -780,8 +739,8 @@ function App() {
           {view !== 'today' && <><button className="icon-button" type="button" aria-label="上一周期" title="上一周期" onClick={() => setAnchor((date) => moveAnchor(date, view, -1))}><ChevronLeft size={18} /></button><button className="today-button" type="button" aria-label={`回到今天，当前选择 ${format(anchor, view === 'month' ? 'yyyy 年 M 月' : 'M 月 d 日')}`} onClick={() => setAnchor(new Date())}>{isSameDay(anchor, new Date()) ? '今天' : format(anchor, view === 'month' ? 'M 月' : 'M 月 d 日')}</button><button className="icon-button" type="button" aria-label="下一周期" title="下一周期" onClick={() => setAnchor((date) => moveAnchor(date, view, 1))}><ChevronRight size={18} /></button></>}
         </div>
       </header>
-      {courseImportOpen && <CourseImport tasks={tasks} canUndo={canUndoCourseImport} onApply={importCourses} onUndo={undoLastCourseImport} onClose={() => setCourseImportOpen(false)} />}
-      <DeadlineStrip tasks={tasks} now={now} onOpen={(plan) => setEditingPlanId(plan.id)} />
+      {courseImportOpen && <Suspense fallback={<div className="toast" role="status">正在打开课表导入…</div>}><CourseImport tasks={tasks} canUndo={canUndoCourseImport} onApply={importCourses} onUndo={undoLastCourseImport} onClose={() => setCourseImportOpen(false)} /></Suspense>}
+      <Suspense fallback={null}><DeadlineStrip tasks={tasks} now={now} onOpen={(plan) => setEditingPlanId(plan.id)} /></Suspense>
       <BatchToolbar count={batchSelection.size} hasPlans={tasks.some((task) => task.planDefinition && batchSelection.has(task.id))} tags={batchTags} canAddTags={parseTags(batchTags).length > 0} onTags={setBatchTags} onSelectSchedules={selectCurrentSchedules} onSelectPlans={selectAllPlans} onClear={() => setBatchSelection(new Set())} onDelete={batchDelete} onStatus={batchSetStatus} onColor={batchSetColor} onStartReminder={batchSetStartReminder} onEndReminder={batchSetEndReminder} onAddTags={batchSetTags} />
       {batchDeleteReview && <BatchDeleteDialog review={batchDeleteReview} onClose={() => setBatchDeleteReview(null)} onConfirm={(deleteChildren) => applyBatchDelete(batchDeleteReview, deleteChildren)} />}
       <div className="workspace">
@@ -796,7 +755,7 @@ function App() {
           </div>
           <div className="task-list" aria-live="polite">{unscheduled.map((task) => <TaskCard key={task.id} task={task} selected={selectedTaskId === task.id} batchSelected={batchSelection.has(task.id)} onSelect={() => setSelectedTaskId((current) => current === task.id ? null : task.id)} onToggleBatch={() => toggleBatchTask(task.id)} onEdit={() => beginEdit(task)} />)}{unscheduled.length === 0 && <div className="empty-state"><Check size={20} /><span>{activeTasks.some((task) => !task.start) ? '没有匹配的工作' : '工作已全部安排'}</span></div>}</div>
           </div></section>
-          <LongTermPlans tasks={tasks} commit={commitTaskChange} notify={notify} renderTask={renderPlanTask} editingPlan={tasks.find((task) => task.id === editingPlanId && task.planDefinition) ?? null} onEditPlan={(plan) => { if (plan) setEditingPlanId(plan.id); else setEditingPlanId(null) }} now={now} batchSelection={batchSelection} onToggleBatch={toggleBatchTask} onQuickArrange={(plan) => setQuickPlanId(plan.id)} />
+          <Suspense fallback={null}><LongTermPlans tasks={tasks} commit={commitTaskChange} notify={notify} renderTask={renderPlanTask} editingPlan={tasks.find((task) => task.id === editingPlanId && task.planDefinition) ?? null} onEditPlan={(plan) => { if (plan) setEditingPlanId(plan.id); else setEditingPlanId(null) }} now={now} batchSelection={batchSelection} onToggleBatch={toggleBatchTask} onQuickArrange={(plan) => setQuickPlanId(plan.id)} /></Suspense>
           {selectedTask && <button className="clear-selection" type="button" onClick={() => setSelectedTaskId(null)}><X size={14} />取消选择</button>}
           </div>
           {quickPlan && <PendingPlanTasks key={quickPlan.id} tasks={tasks} plan={quickPlan} selectedId={selectedTaskId} dragging={draggingTaskId !== null} onSelect={(task) => setSelectedTaskId((current) => current === task.id ? null : task.id)} onEdit={beginEdit} onClose={() => setQuickPlanId(null)} />}

@@ -1,4 +1,3 @@
-import ICAL from 'ical.js'
 import { validateTaskList } from './backup.ts'
 import type { CalendarImportSource, Task, TaskColor } from './types.ts'
 
@@ -41,12 +40,13 @@ function colorFor(course: string): TaskColor {
   for (const char of course) hash = (hash * 31 + char.codePointAt(0)!) >>> 0
   return COLORS[hash % COLORS.length]
 }
-function property(component: InstanceType<typeof ICAL.Component>, name: string) {
+function property(component: { getFirstPropertyValue(name: string): unknown }, name: string) {
   return String(component.getFirstPropertyValue(name) ?? '')
 }
 
 /** Parse locally; no subscriptions, URLs, HTML, or attachments are executed. */
 export async function parseCourseCalendar(text: string, now = new Date()): Promise<CourseCalendar> {
+  const { default: ICAL } = await import('ical.js')
   if (new TextEncoder().encode(text).length > MAX_ICS_BYTES) throw new Error('课表超过 2MB，请导出较小的课表文件')
   const trimmed = text.replace(/^\uFEFF/, '').trim()
   if (!/^BEGIN:VCALENDAR\r?\n/i.test(trimmed) || !/\r?\nEND:VCALENDAR$/i.test(trimmed)) throw new Error('请选择完整的 ICS 日历文件')
