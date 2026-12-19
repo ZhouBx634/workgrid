@@ -17,6 +17,7 @@ concurrency:
 jobs:
   build-and-deploy:
     permissions:
+      actions: read
       contents: read
       pages: write
       id-token: write
@@ -24,6 +25,7 @@ jobs:
       VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
       VITE_CLOUD_SYNC_ALLOWED_ORIGINS: https://zhoubx634.github.io
+      PAGES_ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -56,6 +58,26 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+          name: ${{ env.PAGES_ARTIFACT_NAME }}
+      - name: Wait for Pages artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The deployment action lists artifact metadata immediately and does not retry a missing artifact.
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$PAGES_ARTIFACT_NAME"
+          for delay in 1 2 4 8 16; do
+            if count=$(gh api "$endpoint" --jq '.total_count') && [[ "$count" == 1 ]]; then
+              exit 0
+            fi
+            sleep "$delay"
+          done
+          count=$(gh api "$endpoint" --jq '.total_count')
+          if [[ "$count" != 1 ]]; then
+            echo "::error::Expected one Pages artifact named $PAGES_ARTIFACT_NAME, found $count"
+            exit 1
+          fi
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}

@@ -465,18 +465,37 @@ test('date navigation updates the top-right date label', async ({ page }, testIn
   await expect(dateButton).toHaveText('今天')
 })
 
-test('a scheduled task can create a daily recurring series', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'desktop-chromium', 'Covered once in the desktop project')
+test('expanded recurrence settings leave the edit dialog close button usable', async ({ page }) => {
+  const initial = new Date()
+  initial.setHours(9, 0, 0, 0)
+  const scheduled = task({ start: initial.toISOString() })
+  await seedTasks(page, [scheduled])
+  await page.goto('/')
+
+  await page.locator('.calendar-event strong', { hasText: scheduled.title }).click()
+  const dialog = page.getByRole('dialog', { name: '编辑工作方块' })
+  const recurrence = dialog.getByRole('group', { name: '重复日程设置' })
+  await recurrence.getByLabel('重复', { exact: true }).selectOption('weekly')
+  await recurrence.getByRole('button', { name: '周一', exact: true }).click()
+  await expect(recurrence.getByRole('button', { name: '周一', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog.getByRole('button', { name: '关闭', exact: true })).toBeInViewport()
+  await dialog.getByRole('button', { name: '关闭', exact: true }).click({ timeout: 3000 })
+
+  await expect(dialog).toBeHidden()
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]'), STORAGE_KEY)).toEqual([scheduled])
+})
+
+test('a scheduled task can create a daily recurring series', async ({ page }) => {
   const initial = new Date()
   initial.setHours(9, 0, 0, 0)
   await seedTasks(page, [task({ start: initial.toISOString() })])
   await page.goto('/')
-  await page.locator('.calendar-event', { hasText: '回归测试任务' }).click()
+  await page.locator('.calendar-event strong', { hasText: '回归测试任务' }).click()
   const dialog = page.getByRole('dialog', { name: '编辑工作方块' })
-  await page.getByLabel('重复', { exact: true }).selectOption('daily')
+  await dialog.getByLabel('重复', { exact: true }).selectOption('daily')
   const until = new Date(initial)
   until.setDate(until.getDate() + 2)
-  await page.getByLabel('重复到').fill(dateTimeLocal(until).slice(0, 10))
+  await dialog.getByLabel('重复到').fill(dateTimeLocal(until).slice(0, 10))
   await dialog.getByRole('button', { name: '保存', exact: true }).click()
   await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]').filter((item: { recurrence?: unknown }) => item.recurrence).length, STORAGE_KEY)).toBe(3)
 })
