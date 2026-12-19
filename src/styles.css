@@ -519,8 +519,12 @@ input:focus, select:focus { border-color: #81909b; background: var(--surface); }
 
 .modal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(21,26,30,.38); }
 .edit-dialog, .data-dialog { width: min(420px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 22px 60px rgba(20,25,29,.24); }
-.recurrence-panel { position: fixed; z-index: 60; left: 50%; top: 14px; width: min(380px, calc(100vw - 40px)); display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 7px 9px; padding: 10px 12px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 8px 24px rgba(20,25,29,.14); transform: translateX(-50%); font-size: 12px; }
-.recurrence-panel select, .recurrence-panel input { min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-subtle); }
+.task-edit-dialog { display: flex; flex-direction: column; overflow: hidden; max-height: calc(100dvh - 40px); }
+.task-edit-dialog .dialog-heading { flex-shrink: 0; }
+.task-edit-dialog > form { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 2px; margin: -2px; }
+.recurrence-panel { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 7px 9px; margin-top: 12px; padding: 10px; background: var(--surface-subtle); border: 1px solid var(--line); border-radius: 7px; }
+.edit-dialog .recurrence-panel label { margin: 0; }
+.recurrence-panel select, .recurrence-panel input { min-width: 0; height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); }
 .weekday-picker, .scope-picker { grid-column: 1 / -1; display: flex; gap: 4px; }
 .weekday-picker button, .scope-picker button { min-width: 0; flex: 1; height: 28px; padding: 0 5px; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; background: var(--surface); font-size: 11px; }
 .weekday-picker button.is-active, .scope-picker button.is-active { color: var(--strong-text); border-color: var(--strong); background: var(--strong); }
@@ -620,6 +624,7 @@ input:focus, select:focus { border-color: #81909b; background: var(--surface); }
 .course-import-actions { flex: 0 0 auto; flex-wrap: wrap; margin-top: 10px; padding: 8px 0 0; border-top: 1px solid var(--line); background: var(--surface); }
 .course-event-details { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
 @media (max-width: 520px) {
+  .task-edit-dialog .dialog-heading .icon-button { width: 44px; height: 44px; }
   .course-selector { grid-template-columns: minmax(0, 1fr); }
   .course-selector { max-height: 140px; }
   .course-file-picker { grid-template-columns: auto minmax(0, 1fr); padding: 12px; }
@@ -787,7 +792,6 @@ input:focus, select:focus { border-color: #81909b; background: var(--surface); }
 .plan-split-button:hover, .plan-link:hover { color: #0b6474; border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); transform: translateY(-1px); }
 .modal-backdrop { background: rgba(11, 32, 43, .46); backdrop-filter: blur(3px); animation: backdrop-in 180ms ease-out both; }
 .edit-dialog, .data-dialog { border-color: color-mix(in srgb, var(--line) 85%, var(--accent)); box-shadow: 0 26px 70px rgba(11, 45, 59, .24); animation: dialog-in 260ms cubic-bezier(.22, 1, .36, 1) both; }
-.recurrence-panel { border-color: color-mix(in srgb, var(--line) 85%, var(--accent)); box-shadow: 0 12px 30px rgba(11, 45, 59, .18); animation: panel-in 220ms cubic-bezier(.22, 1, .36, 1) both; }
 .weekday-picker button.is-active, .scope-picker button.is-active, .status-switcher button.is-active { border-color: var(--accent); background: linear-gradient(135deg, #163447, #167f8f); box-shadow: 0 4px 10px rgba(22, 127, 143, .18); }
 .status-switcher button:not(.is-active):hover { color: #0b6474; background: var(--accent-soft); }
 .color-swatch { transition: transform 160ms ease, box-shadow 160ms ease; }
@@ -797,12 +801,11 @@ input:focus, select:focus { border-color: #81909b; background: var(--surface); }
 @keyframes surface-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
-@keyframes panel-in { from { opacity: 0; transform: translateX(-50%) translateY(-8px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
 @keyframes toast-in { from { opacity: 0; transform: translateX(-50%) translateY(8px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
 @media (prefers-reduced-motion: reduce) {
   .brand-mark, .icon-button, .today-button, .install-button, .primary-icon-button, .danger-button,
   .primary-button, .secondary-button, .danger-primary-button, .plan-quick-arrange,
   .calendar-zoom button, .time-mode button, .status-switcher button, .calendar-panel,
   .task-card, .plan-card, .lesson-shortcut, .color-swatch, .modal-backdrop, .edit-dialog,
-  .data-dialog, .recurrence-panel, .toast { animation: none; transform: none; }
+  .data-dialog, .toast { animation: none; transform: none; }
 }
